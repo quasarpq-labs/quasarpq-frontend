@@ -11,6 +11,22 @@
 
 ---
 
+## What It Does
+
+`quasarpq-frontend` is the web interface for **QuasarPQ** (`quasarpq-labs`). It lets users connect any Stellar wallet (Freighter, xBull, Albedo), scan any `G...` address for quantum-computing risk, generate a Merkle WOTS+ post-quantum key tree **entirely in the browser**, back up their keys locally, and sign payloads with atomic anti-reuse leaf tracking.
+
+## The Problem It Solves
+
+Post-quantum cryptography is typically locked behind complex CLI tools and raw byte buffers, while classical Stellar wallets remain exposed to future Shor's algorithm attacks. `quasarpq-frontend` gives everyday Stellar users and developers an intuitive, zero-trust-backend UI where private WOTS+ seeds never leave the browser.
+
+## Who It Is For
+
+- **Everyday Stellar Holders** who want an instant quantum-exposure risk audit of their `G...` wallet and a clear migration path to a Soroban PQ Smart Vault.
+- **Security-Conscious Builders & Treasuries** managing post-quantum Merkle keysets and Hybrid (Ed25519 + WOTS+) signing flows.
+- **Drips Wave Open-Source Contributors** building Next.js, Tailwind, Stellar Wallets Kit, and WebCrypto UX features.
+
+---
+
 ## Ecosystem Repositories
 
 | Repository | Purpose | Stack |
