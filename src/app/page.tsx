@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Atom, Shield, Wallet, Cpu } from "lucide-react";
 import { QuantumScanner } from "@/components/QuantumScanner";
 import { VaultStudio } from "@/components/VaultStudio";
+import { Footer } from "@/components/Footer";
 import { connectStellarWallet } from "@/lib/wallet";
 
 export default function HomePage() {
@@ -95,6 +96,8 @@ export default function HomePage() {
           <VaultStudio />
         )}
       </main>
+
+      <Footer />
     </div>
   );
 }
