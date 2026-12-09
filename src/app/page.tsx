@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Atom, Shield, Wallet, Cpu } from "lucide-react";
+import { ErrorRetryBanner } from "@/components/ErrorRetryBanner";
 import { QuantumScanner } from "@/components/QuantumScanner";
 import { VaultStudio } from "@/components/VaultStudio";
 import { connectStellarWallet } from "@/lib/wallet";
@@ -10,14 +11,18 @@ export default function HomePage() {
   const [tab, setTab] = useState<"scanner" | "vault">("scanner");
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
 
   async function handleConnect() {
     setWalletError(null);
+    setConnecting(true);
     try {
       const addr = await connectStellarWallet();
       setWalletAddress(addr);
     } catch (err) {
       setWalletError(err instanceof Error ? err.message : "Wallet connection cancelled");
+    } finally {
+      setConnecting(false);
     }
   }
 
@@ -45,7 +50,8 @@ export default function HomePage() {
           <button
             type="button"
             onClick={handleConnect}
-            className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/20"
+            disabled={connecting}
+            className="inline-flex items-center gap-2 rounded-xl border border-sky-400/30 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-60"
           >
             <Wallet className="h-4 w-4" />
             {walletAddress
@@ -56,9 +62,14 @@ export default function HomePage() {
       </header>
 
       {walletError && (
-        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-          {walletError}
-        </div>
+        <ErrorRetryBanner
+          title="Wallet connection error"
+          message={walletError}
+          onRetry={handleConnect}
+          onDismiss={() => setWalletError(null)}
+          retryLabel="Retry connection"
+          isRetrying={connecting}
+        />
       )}
 
       <nav className="mb-6 flex gap-2">
