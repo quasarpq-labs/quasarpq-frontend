@@ -1,8 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { ShieldAlert, ShieldCheck, Search, Sparkles, AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ShieldAlert, ShieldCheck, Search, Sparkles, AlertTriangle, History } from "lucide-react";
 import { scanAddress, type QuantumScanResult } from "@/lib/api";
+import { RecentScansDrawer } from "@/components/RecentScansDrawer";
+import {
+  addRecentScan,
+  createRecentScan,
+  readRecentScans,
+  removeRecentScan,
+  writeRecentScans,
+  type RecentScanRecord,
+} from "@/lib/recentScans";
 
 interface Props {
   connectedAddress: string | null;
@@ -16,16 +25,31 @@ export function QuantumScanner({ connectedAddress }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QuantumScanResult | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScanRecord[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyReady, setHistoryReady] = useState(false);
 
-  async function runScan(target?: string) {
+  useEffect(() => {
+    setRecentScans(readRecentScans());
+    setHistoryReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!historyReady) return;
+    writeRecentScans(recentScans);
+  }, [recentScans, historyReady]);
+
+  async function runScan(target?: string, net: "testnet" | "mainnet" = network) {
     const addr = (target ?? address).trim();
     if (!addr) return;
     setAddress(addr);
+    setNetwork(net);
     setLoading(true);
     setError(null);
     try {
-      const data = await scanAddress(addr, network);
+      const data = await scanAddress(addr, net);
       setResult(data);
+      setRecentScans((prev) => addRecentScan(prev, createRecentScan(data)));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Scan failed");
       setResult(null);
@@ -54,21 +78,36 @@ export function QuantumScanner({ connectedAddress }: Props) {
               for Shor&apos;s algorithm exposure and ledger signature history.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/80 p-1 text-xs">
-            {(["testnet", "mainnet"] as const).map((net) => (
-              <button
-                key={net}
-                type="button"
-                onClick={() => setNetwork(net)}
-                className={`rounded-md px-3 py-1 font-medium uppercase tracking-wider transition ${
-                  network === net
-                    ? "bg-sky-500/20 text-sky-300"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {net}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={`Open recent scans (${recentScans.length} saved)`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-200 transition hover:bg-sky-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+            >
+              <History className="h-4 w-4" aria-hidden="true" />
+              Recent scans
+              <span className="rounded-full border border-sky-400/30 bg-slate-950/60 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+                {recentScans.length}
+              </span>
+            </button>
+            <div className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/80 p-1 text-xs">
+              {(["testnet", "mainnet"] as const).map((net) => (
+                <button
+                  key={net}
+                  type="button"
+                  onClick={() => setNetwork(net)}
+                  className={`rounded-md px-3 py-1 font-medium uppercase tracking-wider transition ${
+                    network === net
+                      ? "bg-sky-500/20 text-sky-300"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {net}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -201,6 +240,19 @@ export function QuantumScanner({ connectedAddress }: Props) {
           </div>
         </div>
       )}
+
+      <RecentScansDrawer
+        open={historyOpen}
+        scans={recentScans}
+        isScanning={loading}
+        onClose={() => setHistoryOpen(false)}
+        onSelect={(scan) => {
+          setHistoryOpen(false);
+          void runScan(scan.address, scan.network);
+        }}
+        onRemove={(id) => setRecentScans((prev) => removeRecentScan(prev, id))}
+        onClear={() => setRecentScans([])}
+      />
     </div>
   );
 }
